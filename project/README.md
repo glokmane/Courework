@@ -8,7 +8,7 @@
 
 **Установка и запуск на Windows**
 
-
+Выполните из папки `project`.
 
 ```powershell
 python -m pip install -r unified/requirements.txt
