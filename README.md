@@ -8,10 +8,4 @@
 
 **Установка и запуск на Windows**
 
-Выполните из папки `project`.
-
-```powershell
-python -m pip install -r unified/requirements.txt
-Set-Location unified
-python -m hand_control_x
-```
+В PowerShell из корня репозитория выполните `python -m pip install -r project/unified/requirements.txt`, затем `Set-Location project/unified` и `python -m hand_control_x`.
