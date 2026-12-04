@@ -1,8 +1,0 @@
-ctranslate2>=4.5,<5
-faster-whisper>=1.1,<2
-numpy>=1.26,<3
-PySide6-Essentials>=6.8,<7
-sounddevice>=0.5,<1
-tokenizers>=0.21,<1
-webrtcvad-wheels>=2.0.14,<3
-pywin32>=310; sys_platform == "win32"
