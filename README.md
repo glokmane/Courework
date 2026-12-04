@@ -8,7 +8,7 @@
 
 **Установка и запуск на Windows**
 
-Команды выполняются из корня репозитория.
+
 
 ```powershell
 python -m pip install -r unified/requirements.txt
