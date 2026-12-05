@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🎯 Air Darts Pro — Тест бесконтактного управления жестами</title>
+  <style>
+    :root {
+      --bg-color: #0e1117;
+      --card-bg: rgba(22, 27, 34, 0.85);
+      --accent-green: #00e676;
+      --accent-blue: #2979ff;
+      --accent-purple: #d500f9;
+      --accent-yellow: #ffd600;
+      --accent-red: #ff1744;
+      --text-main: #f0f6fc;
+      --text-dim: #8b949e;
+      --border-color: rgba(255, 255, 255, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      background: radial-gradient(circle at 50% 30%, #1a2233 0%, #0a0d14 100%);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Верхняя панель управления и статуса */
+    header {
+      background: rgba(13, 17, 23, 0.9);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-color);
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      background: linear-gradient(135deg, #00e676, #00b0ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-badge {
+      font-size: 0.75rem;
+      background: rgba(0, 230, 118, 0.15);
+      color: var(--accent-green);
+      border: 1px solid rgba(0, 230, 118, 0.3);
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-weight: 600;
+    }
+
+    /* Чек-лист проверки жестов */
+    .gesture-tracker {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .gesture-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-color);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text-dim);
+      transition: all 0.25s ease;
+    }
+
+    .gesture-pill.active {
+      background: rgba(0, 230, 118, 0.18);
+      border-color: var(--accent-green);
+      color: #fff;
+      box-shadow: 0 0 14px rgba(0, 230, 118, 0.35);
+      transform: translateY(-1px);
+    }
+
+    .gesture-pill.tested {
+      border-color: rgba(0, 230, 118, 0.5);
+      color: var(--text-main);
+    }
+
+    .pill-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #555;
+      transition: background 0.2s;
+    }
+
+    .gesture-pill.active .pill-dot {
+      background: var(--accent-green);
+      box-shadow: 0 0 8px var(--accent-green);
+    }
+    .gesture-pill.tested .pill-dot {
+      background: var(--accent-green);
+    }
+
+    /* Основная игровая зона */
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 280px 1fr 300px;
+      gap: 20px;
+      padding: 20px;
+      max-width: 1600px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .card {
+      background: var(--card-bg);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    }
+
+    .card-title {
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-dim);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Левая колонка: Статистика и счет */
+    .score-board {
+      text-align: center;
+    }
+
+    .current-score {
+      font-size: 3.5rem;
+      font-weight: 800;
+      color: #fff;
+      text-shadow: 0 0 20px rgba(0, 230, 118, 0.4);
+      line-height: 1;
+      margin: 8px 0;
+    }
+
+    .sub-score {
+      font-size: 0.9rem;
+      color: var(--text-dim);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .stat-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      margin-top: 4px;
+    }
+
+    /* Центральная зона: Холст с мишенью */
+    .game-arena {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      min-height: 600px;
+    }
+
+    #dartsCanvas {
+      background: radial-gradient(circle at 50% 50%, #1e2638 0%, #101522 100%);
+      border-radius: 16px;
+      box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.8), 0 10px 40px rgba(0, 0, 0, 0.6);
+      border: 1px solid var(--border-color);
+      cursor: crosshair;
+    }
+
+    /* Уведомление о попадании */
+    .hit-toast {
+      position: absolute;
+      top: 40px;
+      background: rgba(0, 0, 0, 0.75);
+      border: 2px solid var(--accent-green);
+      backdrop-filter: blur(10px);
+      padding: 10px 24px;
+      border-radius: 30px;
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: #fff;
+      box-shadow: 0 0 25px rgba(0, 230, 118, 0.5);
+      opacity: 0;
+      transform: translateY(-20px) scale(0.9);
+      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hit-toast.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    /* Правая колонка: Журнал бросков и подсказки */
+    .history-list {
+      flex: 1;
+      overflow-y: auto;
+      max-height: 280px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+      padding-right: 4px;
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      border-left: 3px solid var(--accent-green);
+    }
+
+    .history-item.bullseye {
+      border-left-color: var(--accent-red);
+      background: rgba(255, 23, 68, 0.1);
+    }
+    .history-item.triple {
+      border-left-color: var(--accent-yellow);
+      background: rgba(255, 214, 0, 0.1);
+    }
+
+    /* Панель подсказок по жестам */
+    .gesture-guide {
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 12px;
+      padding: 12px;
+      border: 1px dashed var(--border-color);
+      font-size: 0.8rem;
+      line-height: 1.5;
+    }
+
+    .guide-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .guide-badge {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-family: monospace;
+      font-size: 0.75rem;
+      color: #00e676;
+    }
+
+    /* Кнопки действий */
+    .actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .btn {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 10px;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 0.85rem;
+      text-align: center;
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.15);
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #00c853, #00b0ff);
+      border: none;
+      color: #fff;
+    }
+    .btn-primary:hover {
+      opacity: 0.9;
+      transform: translateY(-1px);
+    }
+
+    /* Индикатор натяжения броска (при удержании Захвата) */
+    .power-meter-container {
+      position: absolute;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 260px;
+      background: rgba(10, 15, 25, 0.85);
+      border: 1px solid var(--border-color);
+      backdrop-filter: blur(8px);
+      border-radius: 20px;
+      padding: 8px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      opacity: 0;
+      transition: opacity 0.2s;
+      pointer-events: none;
+    }
+
+    .power-meter-container.active {
+      opacity: 1;
+    }
+
+    .power-meter-bar {
+      height: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .power-meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #00e676, #ffd600, #ff1744);
+      transition: width 0.05s linear;
+    }
+
+    .power-meter-label {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      display: flex;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ВЕРХНЯЯ ПАНЕЛЬ -->
+  <header>
+    <div class="brand">
+      <h1>🎯 AIR DARTS PRO</h1>
+      <span class="brand-badge">Air Mouse Testbed</span>
+    </div>
+
+    <!-- Индикаторы проверки всех жестов в реальном времени -->
+    <div class="gesture-tracker">
+      <div class="gesture-pill" id="pill-move">
+        <span class="pill-dot"></span> 🎯 Курсор (Ладонь)
+      </div>
+      <div class="gesture-pill" id="pill-lmb">
+        <span class="pill-dot"></span> 👆 ЛКМ (Большой+Указ)
+      </div>
+      <div class="gesture-pill" id="pill-drag">
+        <span class="pill-dot"></span> ✊ Захват / Натяг
+      </div>
+      <div class="gesture-pill" id="pill-rmb">
+        <span class="pill-dot"></span> 🖕 ПКМ (Смена вида)
+      </div>
+      <div class="gesture-pill" id="pill-scroll">
+        <span class="pill-dot"></span> 📜 Скролл (Дистанция)
+      </div>
+      <div class="gesture-pill" id="pill-zoom">
+        <span class="pill-dot"></span> 🔍 Зум страницы
+      </div>
+    </div>
+  </header>
+
+  <!-- ОСНОВНАЯ ОБЛАСТЬ -->
+  <main>
+    <!-- ЛЕВАЯ КОЛОНКА -->
+    <section class="card score-board">
+      <div class="card-title">🏆 Результаты игры</div>
+      <div class="sub-score">ТЕКУЩИЙ СЧЕТ</div>
+      <div class="current-score" id="totalScore">0</div>
+      <div class="sub-score" id="lastHitText">Сделайте первый бросок!</div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-val" id="dartsThrown">0</div>
+          <div class="stat-label">Бросков</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="bullseyeCount">0</div>
+          <div class="stat-label">Bullseye</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="avgScore">0.0</div>
+          <div class="stat-label">Средний балл</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="boardZoomVal">1.0x</div>
+          <div class="stat-label">Масштаб мишени</div>
+        </div>
+      </div>
+
+      <div class="actions" style="margin-top: auto;">
+        <button class="btn btn-primary" id="btnResetDarts">Новый раунд (ПКМ)</button>
+        <button class="btn" id="btnToggleSound">🔊 Звук: ВКЛ</button>
+      </div>
+    </section>
+
+    <!-- ЦЕНТРАЛЬНАЯ АРЕНА ДАРТСА -->
+    <section class="card game-arena" id="arenaCard">
+      <div class="hit-toast" id="hitToast">+50 BULLSEYE!</div>
+      
+      <!-- Canvas мишени -->
+      <canvas id="dartsCanvas" width="760" height="760"></canvas>
+
+      <!-- Индикатор силы броска при удержании Drag & Drop -->
+      <div class="power-meter-container" id="powerMeter">
+        <div class="power-meter-label">
+          <span>СИЛА БРОСКА (ЗАХВАТ)</span>
+          <span id="powerPercent">0%</span>
+        </div>
+        <div class="power-meter-bar">
+          <div class="power-meter-fill" id="powerFill"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ПРАВАЯ КОЛОНКА: ИСТОРИЯ И ГАЙД ПО ЖЕСТАМ -->
+    <section class="card">
+      <div class="card-title">📜 История попаданий</div>
+      <div class="history-list" id="historyList">
+        <!-- Броски добавляются динамически -->
+      </div>
+
+      <div class="card-title" style="margin-top: 10px;">🖐️ Проверка жестов</div>
+      <div class="gesture-guide">
+        <div class="guide-row">
+          <span class="guide-badge">Ладонь</span>
+          <span>Перемещение прицела дротика</span>
+        </div>
+        <div class="guide-row">
+          <span class="guide-badge">Указ + Большой</span>
+          <span>Быстрый бросок (ЛКМ)</span>
+        </div>
+        <div class="guide-row">
+          <span class="guide-badge">Удержание</span>
+          <span>Захват / Натяжение силы броска</span>
+        </div>
+        <div class="guide-row">
+          <span class="guide-badge">Сред + Большой</span>
+          <span>ПКМ: Смена камеры / Сброс дротиков</span>
+        </div>
+        <div class="guide-row">
+          <span class="guide-badge">Безым + Большой</span>
+          <span>Скролл: Дистанция / масштаб мишени</span>
+        </div>
+        <div class="guide-row">
+          <span class="guide-badge">Мизин + Большой</span>
+          <span>Зум всей страницы браузера</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /**
+     * AIR DARTS PRO — Игровой тестовый полигон для проверки бесконтактного управления
+     * Использует нативный HTML5 Canvas, Web Audio API и обработчики всех типов событий мыши.
+     */
+
+    // --- ЗВУКОВОЙ ДВИЖОК (WEB AUDIO API) ---
+    class SoundFX {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) this.ctx = new AudioContext();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      // Звук глухого удара дротика о сизалевую доску
+      hit() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(140, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(30, this.ctx.currentTime + 0.12);
+
+        gain.gain.setValueAtTime(0.7, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.12);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.12);
+
+        // Шумовой щелчок острия
+        this._noiseClick();
+      }
+
+      _noiseClick() {
+        if (!this.ctx) return;
+        const bufferSize = this.ctx.sampleRate * 0.04;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.3));
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 1800;
+        noise.connect(filter);
+        filter.connect(this.ctx.destination);
+        noise.start();
+      }
+
+      // Звук свиста летящего дротика
+      whoosh() {
+        if (!this.enabled || !this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(600, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(200, this.ctx.currentTime + 0.25);
+        gain.gain.setValueAtTime(0.15, this.ctx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.25);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.25);
+      }
+
+      // Торжественный аккорд при попадании в Bullseye или утроение
+      cheer() {
+        if (!this.enabled || !this.ctx) return;
+        const freqs = [261.63, 329.63, 392.00, 523.25]; // До-мажор
+        freqs.forEach((f, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = f;
+          gain.gain.setValueAtTime(0.12, this.ctx.currentTime + idx * 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.8);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(this.ctx.currentTime + idx * 0.05);
+          osc.stop(this.ctx.currentTime + 0.85);
+        });
+      }
+    }
+
+    const sound = new SoundFX();
+
+    // --- ГЕОМЕТРИЯ И СЕКТОРА МИШЕНИ ДАРТСА ---
+    // Стандартный официальный порядок секторов по часовой стрелке, начиная с верхнего (20)
+    const SECTORS = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
+
+    // Относительные радиусы колец мишени (нормализованные к внешнему радиусу = 1.0)
+    const R_INNER_BULL = 0.040; // 50 очков
+    const R_OUTER_BULL = 0.095; // 25 очков
+    const R_TRIPLE_IN  = 0.550; // Внутренний край кольца утроения
+    const R_TRIPLE_OUT = 0.620; // Внешний край кольца утроения
+    const R_DOUBLE_IN  = 0.930; // Внутренний край кольца удвоения
+    const R_DOUBLE_OUT = 1.000; // Внешний край кольца удвоения
+
+    // --- СОСТОЯНИЕ ИГРЫ ---
+    const canvas = document.getElementById('dartsCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const state = {
+      score: 0,
+      throwsCount: 0,
+      bullseyes: 0,
+      history: [],
+      darts: [], // Приколотые дротики [{x, y, score, name, color}]
+      targetZoom: 1.0, // Масштаб мишени (управляется скроллом)
+      cameraView: 0,   // 0: Центр, 1: Приближение (ПКМ)
+      mouse: { x: canvas.width / 2, y: canvas.height / 2, isDown: false, downX: 0, downY: 0 },
+      isDragging: false,
+      dragStartTime: 0,
+      testedGestures: new Set()
+    };
+
+    // --- ОТСЛЕЖИВАНИЕ ЖЕСТОВ ДЛЯ HUD ---
+    function markGesture(id) {
+      state.testedGestures.add(id);
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.add('tested');
+        el.classList.add('active');
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => el.classList.remove('active'), 600);
+      }
+    }
+
+    // Проверка масштабирования страницы браузера (Zoom)
+    let initialZoom = window.devicePixelRatio;
+    window.addEventListener('resize', () => {
+      const currentZoom = window.devicePixelRatio;
+      if (Math.abs(currentZoom - initialZoom) > 0.05) {
+        markGesture('pill-zoom');
+      }
+    });
+
+    // --- РАСЧЕТ ПОПАДАНИЯ ПО КООРДИНАТАМ (X, Y) ---
+    function evaluateHit(hitX, hitY) {
+      const centerX = canvas.width / 2;
+      const centerY = canvas.height / 2;
+      const baseRadius = (canvas.width * 0.42) * state.targetZoom;
+
+      const dx = hitX - centerX;
+      const dy = hitY - centerY;
+      const dist = Math.hypot(dx, dy);
+      const normDist = dist / baseRadius;
+
+      // За пределами мишени (промах)
+      if (normDist > R_DOUBLE_OUT) {
+        return { score: 0, name: 'ПРОМАХ', isBull: false, isTriple: false };
+      }
+
+      // Центр (Inner Bullseye)
+      if (normDist <= R_INNER_BULL) {
+        return { score: 50, name: 'BULLSEYE! (50)', isBull: true, isTriple: false };
+      }
+
+      // Внешний центр (Outer Bull)
+      if (normDist <= R_OUTER_BULL) {
+        return { score: 25, name: 'OUTER BULL (25)', isBull: true, isTriple: false };
+      }
+
+      // Вычисляем угол для сектора
+      // Нулевой угол в Math.atan2 направлен вправо (+X), мишень 20 строго вверху (-Y / -90 град)
+      let angle = Math.atan2(dy, dx) * (180 / Math.PI); // от -180 до +180
+      // Смещаем угол так, чтобы сектор 20 начинался симметрично
+      let shiftedAngle = angle + 90 + 9; // +9 градусов (половина ширины сектора 18 град)
+      if (shiftedAngle < 0) shiftedAngle += 360;
+      shiftedAngle = shiftedAngle % 360;
+
+      const sectorIndex = Math.floor(shiftedAngle / 18) % 20;
+      const basePoints = SECTORS[sectorIndex];
+
+      // Кольцо утроения (Triple Ring)
+      if (normDist >= R_TRIPLE_IN && normDist <= R_TRIPLE_OUT) {
+        return { score: basePoints * 3, name: `T${basePoints} (x3 = ${basePoints * 3})`, isBull: false, isTriple: true };
+      }
+
+      // Кольцо удвоения (Double Ring)
+      if (normDist >= R_DOUBLE_IN && normDist <= R_DOUBLE_OUT) {
+        return { score: basePoints * 2, name: `D${basePoints} (x2 = ${basePoints * 2})`, isBull: false, isTriple: false };
+      }
+
+      // Одиночный сектор
+      return { score: basePoints, name: `S${basePoints} (${basePoints})`, isBull: false, isTriple: false };
+    }
+
+    // --- БРОСОК ДРОТИКА ---
+    function throwDart(targetX, targetY, power = 1.0) {
+      sound.whoosh();
+      markGesture('pill-lmb');
+
+      // Небольшое естественное отклонение в зависимости от силы броска
+      const spread = (1.0 - Math.min(1.0, power)) * 35;
+      const actualX = targetX + (Math.random() - 0.5) * spread;
+      const actualY = targetY + (Math.random() - 0.5) * spread;
+
+      setTimeout(() => {
+        const hit = evaluateHit(actualX, actualY);
+        sound.hit();
+
+        if (hit.isBull || hit.score >= 50) {
+          sound.cheer();
+          createParticles(actualX, actualY, '#ff1744');
+        } else if (hit.isTriple) {
+          sound.cheer();
+          createParticles(actualX, actualY, '#ffd600');
+        }
+
+        // Сохраняем дротик на мишени
+        state.darts.push({
+          x: actualX,
+          y: actualY,
+          score: hit.score,
+          name: hit.name,
+          color: hit.isBull ? '#ff1744' : (hit.isTriple ? '#ffd600' : '#00e676')
+        });
+
+        // Обновляем статистику
+        state.score += hit.score;
+        state.throwsCount++;
+        if (hit.isBull) state.bullseyes++;
+
+        updateUI(hit);
+        showHitToast(hit.name);
+      }, 120);
+    }
+
+    // --- ОБНОВЛЕНИЕ ИНТЕРФЕЙСА ---
+    function updateUI(lastHit) {
+      document.getElementById('totalScore').textContent = state.score;
+      document.getElementById('dartsThrown').textContent = state.throwsCount;
+      document.getElementById('bullseyeCount').textContent = state.bullseyes;
+      document.getElementById('avgScore').textContent = (state.score / Math.max(1, state.throwsCount)).toFixed(1);
+      document.getElementById('lastHitText').textContent = `Попадание: ${lastHit.name}`;
+
+      // Добавление в историю
+      const historyList = document.getElementById('historyList');
+      const item = document.createElement('div');
+      item.className = `history-item ${lastHit.isBull ? 'bullseye' : (lastHit.isTriple ? 'triple' : '')}`;
+      item.innerHTML = `<span>Бросок #${state.throwsCount}</span><strong>+${lastHit.score} (${lastHit.name})</strong>`;
+      historyList.insertBefore(item, historyList.firstChild);
+    }
+
+    function showHitToast(text) {
+      const toast = document.getElementById('hitToast');
+      toast.textContent = text;
+      toast.classList.add('show');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => toast.classList.remove('show'), 900);
+    }
+
+    // --- ЧАСТИЦЫ САЛЮТА ПРИ РЕКОРДАХ ---
+    const particles = [];
+    function createParticles(x, y, color) {
+      for (let i = 0; i < 24; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 6 + 2;
+        particles.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          color,
+          alpha: 1.0,
+          size: Math.random() * 4 + 2
+        });
+      }
+    }
+
+    // --- ОТРИСОВКА МИШЕНИ ДАРТСА НА CANVAS ---
+    function drawBoard() {
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const baseR = (canvas.width * 0.42) * state.targetZoom;
+
+      // 1. Деревянный шкаф / фон щита
+      ctx.fillStyle = '#111622';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Внешний защитный резиновый обод
+      ctx.beginPath();
+      ctx.arc(cx, cy, baseR * 1.22, 0, Math.PI * 2);
+      ctx.fillStyle = '#1c2230';
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#2b3448';
+      ctx.stroke();
+
+      // Металлическое кольцо с номерами
+      ctx.beginPath();
+      ctx.arc(cx, cy, baseR * 1.15, 0, Math.PI * 2);
+      ctx.fillStyle = '#0f131c';
+      ctx.fill();
+
+      // Отрисовка 20 секторов
+      const sliceAngle = (Math.PI * 2) / 20;
+      const startOffset = -Math.PI / 2 - sliceAngle / 2;
+
+      for (let i = 0; i < 20; i++) {
+        const a1 = startOffset + i * sliceAngle;
+        const a2 = a1 + sliceAngle;
+        const isEven = i % 2 === 0;
+
+        // Цвета секторов: черный / бежевый; кольца удвоения/утроения: красный / зеленый
+        const mainBedColor = isEven ? '#111317' : '#f5e8c8';
+        const ringColor = isEven ? '#e51a2e' : '#109945';
+
+        // 1. Внешний одинарный сектор (Single Bed)
+        drawSectorSegment(cx, cy, baseR * R_TRIPLE_OUT, baseR * R_DOUBLE_IN, a1, a2, mainBedColor);
+
+        // 2. Внутренний одинарный сектор (Single Bed)
+        drawSectorSegment(cx, cy, baseR * R_OUTER_BULL, baseR * R_TRIPLE_IN, a1, a2, mainBedColor);
+
+        // 3. Кольцо удвоения (Double Ring)
+        drawSectorSegment(cx, cy, baseR * R_DOUBLE_IN, baseR * R_DOUBLE_OUT, a1, a2, ringColor);
+
+        // 4. Кольцо утроения (Triple Ring)
+        drawSectorSegment(cx, cy, baseR * R_TRIPLE_IN, baseR * R_TRIPLE_OUT, a1, a2, ringColor);
+
+        // Номера секторов вокруг мишени
+        const textAngle = a1 + sliceAngle / 2;
+        const textR = baseR * 1.08;
+        const tx = cx + Math.cos(textAngle) * textR;
+        const ty = cy + Math.sin(textAngle) * textR;
+
+        ctx.save();
+        ctx.translate(tx, ty);
+        ctx.rotate(textAngle + Math.PI / 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `bold ${Math.round(20 * state.targetZoom)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(SECTORS[i], 0, 0);
+        ctx.restore();
+      }
+
+      // Металлическая проволока (паутинка)
+      ctx.strokeStyle = '#c5ccd6';
+      ctx.lineWidth = 1.8;
+      for (let i = 0; i < 20; i++) {
+        const angle = startOffset + i * sliceAngle;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(angle) * (baseR * R_OUTER_BULL), cy + Math.sin(angle) * (baseR * R_OUTER_BULL));
+        ctx.lineTo(cx + Math.cos(angle) * (baseR * R_DOUBLE_OUT), cy + Math.sin(angle) * (baseR * R_DOUBLE_OUT));
+        ctx.stroke();
+      }
+
+      // Круговые кольца проволоки
+      [R_OUTER_BULL, R_TRIPLE_IN, R_TRIPLE_OUT, R_DOUBLE_IN, R_DOUBLE_OUT].forEach(rRatio => {
+        ctx.beginPath();
+        ctx.arc(cx, cy, baseR * rRatio, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+
+      // Внешний центр (Outer Bull, 25 очков, зеленый)
+      ctx.beginPath();
+      ctx.arc(cx, cy, baseR * R_OUTER_BULL, 0, Math.PI * 2);
+      ctx.fillStyle = '#109945';
+      ctx.fill();
+      ctx.stroke();
+
+      // Внутренний центр (Inner Bullseye, 50 очков, красный)
+      ctx.beginPath();
+      ctx.arc(cx, cy, baseR * R_INNER_BULL, 0, Math.PI * 2);
+      ctx.fillStyle = '#e51a2e';
+      ctx.fill();
+      ctx.stroke();
+
+      // Отрисовка воткнутых дротиков
+      state.darts.forEach(dart => {
+        drawDartOnBoard(dart.x, dart.y, dart.color);
+      });
+
+      // Отрисовка траектории натяжения броска (Drag & Drop)
+      if (state.isDragging) {
+        drawDragTrajectory();
+      }
+
+      // Прицел на позиции курсора
+      drawCrosshair(state.mouse.x, state.mouse.y);
+
+      // Частицы салюта
+      updateAndDrawParticles();
+    }
+
+    function drawSectorSegment(cx, cy, rInner, rOuter, a1, a2, color) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, rOuter, a1, a2);
+      ctx.arc(cx, cy, rInner, a2, a1, true);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+
+    function drawDartOnBoard(x, y, color) {
+      // Тень дротика
+      ctx.beginPath();
+      ctx.ellipse(x + 10, y + 15, 12, 5, Math.PI / 4, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.fill();
+
+      // Тело дротика (игла в точке попадания)
+      ctx.beginPath();
+      ctx.arc(x, y, 4, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+
+      // Баррель и хвостовик
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + 14, y - 24);
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = '#c0c0c0';
+      ctx.stroke();
+
+      // Оперение дротика
+      ctx.beginPath();
+      ctx.moveTo(x + 14, y - 24);
+      ctx.lineTo(x + 10, y - 36);
+      ctx.lineTo(x + 24, y - 32);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+
+    function drawCrosshair(x, y) {
+      ctx.strokeStyle = state.isDragging ? '#ffd600' : '#00e676';
+      ctx.lineWidth = 1.5;
+
+      // Окружность прицела
+      ctx.beginPath();
+      ctx.arc(x, y, 16, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(x, y, 3, 0, Math.PI * 2);
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.fill();
+
+      // Линии прицела
+      ctx.beginPath();
+      ctx.moveTo(x - 24, y); ctx.lineTo(x - 8, y);
+      ctx.moveTo(x + 8, y); ctx.lineTo(x + 24, y);
+      ctx.moveTo(x, y - 24); ctx.lineTo(x, y - 8);
+      ctx.moveTo(x, y + 8); ctx.lineTo(x, y + 24);
+      ctx.stroke();
+    }
+
+    function drawDragTrajectory() {
+      const mx = state.mouse.x;
+      const my = state.mouse.y;
+      const dx = state.mouse.downX - mx;
+      const dy = state.mouse.downY - my;
+
+      // Линия натяжения тетивы
+      ctx.beginPath();
+      ctx.moveTo(state.mouse.downX, state.mouse.downY);
+      ctx.lineTo(mx, my);
+      ctx.strokeStyle = 'rgba(255, 214, 0, 0.7)';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([6, 6]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Прогнозируемая точка полета в противоположную сторону натяжения
+      const launchX = state.mouse.downX + dx * 0.8;
+      const launchY = state.mouse.downY + dy * 0.8;
+
+      ctx.beginPath();
+      ctx.arc(launchX, launchY, 8, 0, Math.PI * 2);
+      ctx.strokeStyle = '#00e676';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    function updateAndDrawParticles() {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.alpha -= 0.02;
+        if (p.alpha <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = p.alpha;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1.0;
+      }
+    }
+
+    // --- ОБРАБОТЧИКИ СОБЫТИЙ ДЛЯ ПРОВЕРКИ ЖЕСТОВ МЫШИ ---
+
+    // 1. Движение мыши (Ладонь)
+    canvas.addEventListener('mousemove', e => {
+      const rect = canvas.getBoundingClientRect();
+      state.mouse.x = (e.clientX - rect.left) * (canvas.width / rect.width);
+      state.mouse.y = (e.clientY - rect.top) * (canvas.height / rect.height);
+      markGesture('pill-move');
+
+      // Обновление силы натяжения при перетаскивании
+      if (state.isDragging) {
+        const pullDist = Math.hypot(state.mouse.x - state.mouse.downX, state.mouse.y - state.mouse.downY);
+        const powerPercent = Math.min(100, Math.round((pullDist / 180) * 100));
+        document.getElementById('powerPercent').textContent = `${powerPercent}%`;
+        document.getElementById('powerFill').style.width = `${powerPercent}%`;
+      }
+    });
+
+    // 2. Нажатие ЛКМ (Большой + Указательный палец)
+    canvas.addEventListener('mousedown', e => {
+      if (e.button === 0) { // ЛКМ
+        sound.init();
+        state.mouse.isDown = true;
+        state.mouse.downX = state.mouse.x;
+        state.mouse.downY = state.mouse.y;
+        state.dragStartTime = Date.now();
+        markGesture('pill-lmb');
+
+        // Включение индикатора силы броска через 100мс
+        state.dragTimer = setTimeout(() => {
+          if (state.mouse.isDown) {
+            state.isDragging = true;
+            markGesture('pill-drag');
+            document.getElementById('powerMeter').classList.add('active');
+          }
+        }, 120);
+      }
+    });
+
+    // 3. Отпускание ЛКМ (Бросок)
+    window.addEventListener('mouseup', e => {
+      if (e.button === 0 && state.mouse.isDown) {
+        clearTimeout(state.dragTimer);
+        document.getElementById('powerMeter').classList.remove('active');
+
+        const duration = Date.now() - state.dragStartTime;
+
+        if (state.isDragging) {
+          // Бросок через Drag & Drop (с учетом натяжения)
+          const dx = state.mouse.downX - state.mouse.x;
+          const dy = state.mouse.downY - state.mouse.y;
+          const pullDist = Math.hypot(dx, dy);
+          const power = Math.min(1.0, pullDist / 160);
+
+          // Направление запуска
+          const targetX = state.mouse.downX + dx * 0.8;
+          const targetY = state.mouse.downY + dy * 0.8;
+
+          throwDart(targetX, targetY, power);
+          state.isDragging = false;
+        } else {
+          // Быстрый одиночный клик ЛКМ — точный бросок в точку прицела!
+          throwDart(state.mouse.x, state.mouse.y, 1.0);
+        }
+
+        state.mouse.isDown = false;
+        document.getElementById('powerFill').style.width = '0%';
+      }
+    });
+
+    // 4. Правый клик (Большой + Средний палец) -> Сброс раунда / смена масштаба
+    canvas.addEventListener('contextmenu', e => {
+      e.preventDefault(); // Отключаем контекстное меню браузера
+      markGesture('pill-rmb');
+
+      // Переключение вида камеры или очистка дротиков
+      state.cameraView = (state.cameraView + 1) % 2;
+      if (state.cameraView === 1) {
+        state.targetZoom = 1.35;
+        showHitToast('🔍 ПРИБЛИЖЕНИЕ МИШЕНИ (ПКМ)');
+      } else {
+        state.targetZoom = 1.0;
+        showHitToast('🎯 СТАНДАРТНЫЙ ВИД (ПКМ)');
+      }
+      document.getElementById('boardZoomVal').textContent = `${state.targetZoom.toFixed(1)}x`;
+    });
+
+    // 5. Прокрутка колесиком / жестом двух пальцев (Большой + Безымянный)
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      markGesture('pill-scroll');
+
+      // Плавное приближение/отдаление мишени
+      const zoomDelta = e.deltaY > 0 ? -0.05 : 0.05;
+      state.targetZoom = Math.max(0.7, Math.min(1.5, state.targetZoom + zoomDelta));
+      document.getElementById('boardZoomVal').textContent = `${state.targetZoom.toFixed(1)}x`;
+    }, { passive: false });
+
+    // Кнопка нового раунда
+    document.getElementById('btnResetDarts').addEventListener('click', () => {
+      state.darts = [];
+      showHitToast('НОВЫЙ РАУНД');
+    });
+
+    // Переключение звука
+    document.getElementById('btnToggleSound').addEventListener('click', () => {
+      sound.enabled = !sound.enabled;
+      document.getElementById('btnToggleSound').textContent = `🔊 Звук: ${sound.enabled ? 'ВКЛ' : 'ВЫКЛ'}`;
+    });
+
+    // --- ГЛАВНЫЙ ЦИКЛ АНИМАЦИИ (60 FPS) ---
+    function gameLoop() {
+      drawBoard();
+      requestAnimationFrame(gameLoop);
+    }
+    requestAnimationFrame(gameLoop);
+  </script>
+</body>
+</html>

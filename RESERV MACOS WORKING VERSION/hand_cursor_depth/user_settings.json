@@ -1,0 +1,6 @@
+{
+  "dpi": 1.2,
+  "touch_distance": 0.44,
+  "auto_dpi_depth": true,
+  "z_push_click": true
+}

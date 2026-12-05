@@ -1,0 +1,8 @@
+hand_mouse_env/
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+__MACOSX/
+*.task
